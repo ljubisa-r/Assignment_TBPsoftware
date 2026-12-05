@@ -1,9 +1,10 @@
 using System;
+using System.Drawing;
+using System.Drawing.Imaging;
 using System.IO;
 using System.Linq;
 using System.Text;
 using FlaUI.Core.AutomationElements;
-using FlaUI.Core.Capturing;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace Assignment.Tests.UI.Infrastructure
@@ -22,12 +23,12 @@ namespace Assignment.Tests.UI.Infrastructure
             Directory.CreateDirectory(directory);
             string baseName = $"{testContext.TestName}_{DateTime.Now:yyyyMMdd_HHmmss}";
 
+            // PrintWindow: slika sadržaja prozora i kad ga drugi prozor prekriva.
             TrySave(testContext, Path.Combine(directory, baseName + ".png"), path =>
             {
-                window.SetForeground();
-                using (CaptureImage capture = Capture.Element(window))
+                using (Bitmap bitmap = WindowCapture.Capture(window.Properties.NativeWindowHandle.Value, out _))
                 {
-                    capture.ToFile(path);
+                    bitmap.Save(path, ImageFormat.Png);
                 }
             });
 

@@ -3,7 +3,6 @@ using System.Drawing;
 using System.Linq;
 using Assignment.Tests.UI.Infrastructure;
 using FlaUI.Core.AutomationElements;
-using FlaUI.Core.Capturing;
 using FlaUI.Core.Definitions;
 
 namespace Assignment.Tests.UI.Pages
@@ -76,17 +75,18 @@ namespace Assignment.Tests.UI.Pages
         }
 
         /// <summary>
-        /// Boja pozadine stavke, očitana sa snimka ekrana (UIA ne izlaže pozadinu).
+        /// Boja pozadine stavke, očitana sa slike prozora (UIA ne izlaže pozadinu).
+        /// Slika se pravi preko PrintWindow, pa je tačna i kad prozor delimično prekriva drugi prozor.
         /// Uzima se tačka na sredini stavke, između imena (levo) i prioriteta (desno).
         /// </summary>
         public Color GetItemBackground(int index)
         {
-            AutomationElement item = ListItems()[index];
-            Window.SetForeground();
-            using (CaptureImage capture = Capture.Element(item))
+            Rectangle item = ListItems()[index].BoundingRectangle;
+            using (Bitmap bitmap = WindowCapture.Capture(Window.Properties.NativeWindowHandle.Value, out Rectangle window))
             {
-                Bitmap bitmap = capture.Bitmap;
-                return bitmap.GetPixel(bitmap.Width / 2, bitmap.Height / 2);
+                int x = item.Left + (item.Width / 2) - window.Left;
+                int y = item.Top + (item.Height / 2) - window.Top;
+                return bitmap.GetPixel(x, y);
             }
         }
 
