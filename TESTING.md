@@ -16,7 +16,7 @@ Testovi na sporijim nivoima čekaju na stanje (helperi `WaitUntil` i `UiWait`, p
 
 - **MSTest 4** – bio je postavljen u zadatku, pa su skeleton testovi preneti bez prepisivanja. Ima `TestCategory`, `DataRow` i kontrolu paralelizacije. Test projekti su prebačeni u SDK-style format (net48), da bi radili sa `dotnet test`.
 - **FlaUI (UIA3)** – upravlja WPF aplikacijom preko UI Automation-a, kao biblioteka u samom test procesu. WinAppDriver traži poseban server i Developer Mode, a Microsoft ga više aktivno ne razvija. Appium za Windows se oslanja na isti WinAppDriver. Sliku prozora (za proveru boje i priloge pri padu) daje Windows API `PrintWindow`, pa je tačna i kad drugi prozor prekriva aplikaciju.
-- **Ručno pisani fake-ovi** (`FakeTicker`, `FakeRandomProvider`) umesto mocking biblioteke – interfejsi su mali, a test treba da „otkucava“ tajmer na komandu. Ručna klasa je za to čitljivija od podešavanja mock-a. Paket Moq je referenciran u unit projektu, ali ga trenutno nijedan test ne koristi.
+- **Ručno pisani fake-ovi** (`FakeTicker`, `FakeRandomProvider`), bez mocking biblioteke – interfejsi su mali, a test treba da „otkucava“ tajmer na komandu. Ručna klasa je za to čitljivija od podešavanja mock-a i nema dodatnu zavisnost.
 - **UI Automation `AutomationId`** u XAML-u – stabilni lokatori, nezavisni od teksta i rasporeda. Page Object-i (`ShellPage`, `LoadersPage`, `ToDoPage`) drže lokatore na jednom mestu.
 - **dotnet-coverage + ReportGenerator** (lokalni alati, `.config/dotnet-tools.json`) – Microsoft code coverage pouzdano radi za .NET Framework. Coverlet je za net48 davao prazan izveštaj. `coverage.config` meri samo `Assignment.exe`, bez koda iz XAML-a.
 
