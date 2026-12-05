@@ -1,4 +1,5 @@
 using System;
+using System.Windows.Threading;
 using Assignment.Commands;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -60,6 +61,32 @@ namespace Assignment.Tests.Unit.Commands
 
             // Assert
             Assert.AreEqual(predicateResult, result);
+        }
+
+        [TestMethod]
+        public void RaiseCanExecuteChanged_WhenCalled_RaisesCanExecuteChanged()
+        {
+            // Arrange
+            // CanExecuteChanged ide preko WPF CommandManager-a, koji obaveštenje šalje kroz Dispatcher
+            // tekuće niti. Test zato sinhrono obrađuje red Dispatcher-a (bez čekanja i Sleep-a).
+            var command = new RelayCommand(_ => { });
+            int raisedCount = 0;
+            EventHandler handler = (sender, e) => raisedCount++;
+            command.CanExecuteChanged += handler;
+
+            try
+            {
+                // Act
+                command.RaiseCanExecuteChanged();
+                Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.ApplicationIdle, new Action(() => { }));
+
+                // Assert
+                Assert.IsTrue(raisedCount > 0, "CanExecuteChanged nije podignut.");
+            }
+            finally
+            {
+                command.CanExecuteChanged -= handler;
+            }
         }
 
         [TestMethod]

@@ -18,6 +18,11 @@ namespace Assignment.Commands
 
         public void Execute(object parameter) => _execute(parameter);
 
+        /// <summary>
+        /// Traži od WPF-a da ponovo proveri CanExecute (npr. kad se stanje promeni bez korisničkog unosa).
+        /// </summary>
+        public void RaiseCanExecuteChanged() => CommandManager.InvalidateRequerySuggested();
+
         public event EventHandler CanExecuteChanged
         {
             add { CommandManager.RequerySuggested += value; }
