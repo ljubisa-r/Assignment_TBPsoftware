@@ -3,9 +3,13 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:local="clr-namespace:Assignment.Views"
+             xmlns:converters="clr-namespace:Assignment.Converters"
              mc:Ignorable="d"
-             d:DesignHeight="450" d:DesignWidth="800">
+             d:DesignHeight="250" d:DesignWidth="600">
+    <UserControl.Resources>
+        <converters:PriorityToBrushConverter x:Key="PriorityToBrushConverter"/>
+    </UserControl.Resources>
+
     <ContentControl Margin="5">
         <Grid>
             <Grid.ColumnDefinitions>
@@ -16,11 +20,38 @@
                 <RowDefinition Height="*"></RowDefinition>
             </Grid.RowDefinitions>
 
+            <!--Lista stavki, uređena po prioritetu; boja pozadine zavisi od prioriteta-->
+            <ListBox Grid.Row="0" Grid.Column="0" Margin="0,0,5,0"
+                     ItemsSource="{Binding Items}"
+                     HorizontalContentAlignment="Stretch"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     AutomationProperties.AutomationId="ToDoList">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Border Padding="5,2" Background="{Binding Priority, Converter={StaticResource PriorityToBrushConverter}}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"></ColumnDefinition>
+                                    <ColumnDefinition Width="Auto"></ColumnDefinition>
+                                </Grid.ColumnDefinitions>
+                                <!--Tamni tekst je čitljiv na crvenoj, žutoj i zelenoj pozadini-->
+                                <TextBlock Grid.Column="0" Foreground="Black" TextTrimming="CharacterEllipsis"
+                                           Text="{Binding Name}"
+                                           AutomationProperties.AutomationId="ToDoItem_Name"></TextBlock>
+                                <TextBlock Grid.Column="1" Margin="10,0,0,0" Foreground="Black" FontWeight="Bold"
+                                           Text="{Binding Priority, StringFormat=P{0}}"
+                                           AutomationProperties.AutomationId="ToDoItem_Priority"></TextBlock>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
             <!--Submit form-->
             <Border Background="GhostWhite" BorderBrush="Gainsboro" BorderThickness="1"  Grid.Row="0" Grid.Column="1">
                 <ContentControl x:Name="ToDoSubmitViewModel"/>
             </Border>
-            
+
         </Grid>
     </ContentControl>
 </UserControl>

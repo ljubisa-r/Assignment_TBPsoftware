@@ -8,10 +8,13 @@
     <Grid>
         <StackPanel Orientation="Vertical">
             <Label Content="Name"></Label>
-            <TextBox Text="{Binding Path=ItemName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"></TextBox>
+            <TextBox Text="{Binding Path=ItemName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                     AutomationProperties.AutomationId="TaskNameInput"></TextBox>
             <Label Content="Priority"></Label>
-            <ComboBox ItemsSource="{Binding Priorities}" SelectedValue="{Binding Path=SelectedPriority}"/>
-            <Button Content="Submit" Margin="10" Command="{Binding SubmitCommand}"></Button>
+            <ComboBox ItemsSource="{Binding Priorities}" SelectedValue="{Binding Path=SelectedPriority}"
+                      AutomationProperties.AutomationId="PriorityCombo"/>
+            <Button Content="Submit" Margin="10" Command="{Binding SubmitCommand}"
+                    AutomationProperties.AutomationId="SubmitButton"></Button>
         </StackPanel>
     </Grid>
 </UserControl>
