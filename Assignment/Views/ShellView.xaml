@@ -15,8 +15,10 @@
             <RowDefinition Height="250"></RowDefinition>
         </Grid.RowDefinitions>
 
-        <Button Grid.Column="0" Grid.Row="0" Content="Loaders" Margin="5" Command="{Binding LoadersCommand}"></Button>
-        <Button Grid.Column="1" Grid.Row="0" Content="To-Do List" Margin="5" Command="{Binding ToDoListCommand}"></Button>
+        <Button Grid.Column="0" Grid.Row="0" Content="Loaders" Margin="5" Command="{Binding LoadersCommand}"
+                AutomationProperties.AutomationId="LoadersButton"></Button>
+        <Button Grid.Column="1" Grid.Row="0" Content="To-Do List" Margin="5" Command="{Binding ToDoListCommand}"
+                AutomationProperties.AutomationId="ToDoListButton"></Button>
 
         <ContentControl Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" x:Name="ActiveItem"/>
     </Grid>
