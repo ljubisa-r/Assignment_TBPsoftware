@@ -12,6 +12,9 @@
     <!-- MSTest metapaket: framework + adapter + Microsoft.NET.Test.Sdk + analyzeri -->
     <PackageReference Include="MSTest" Version="4.5.3" />
     <PackageReference Include="Moq" Version="4.21.0" />
+    <!-- Ista verzija kao u Assignment/packages.config: legacy projekat ne prenosi svoje pakete tranzitivno,
+         a testovi koriste tipove iz Caliburn.Micro (Screen, Conductor, PropertyChanged). -->
+    <PackageReference Include="Caliburn.Micro" Version="4.0.212" />
   </ItemGroup>
 
   <ItemGroup>
