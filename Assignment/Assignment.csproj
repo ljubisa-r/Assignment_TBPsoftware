@@ -85,6 +85,7 @@
     <Compile Include="Services\IRandomProvider.cs" />
     <Compile Include="Services\ITicker.cs" />
     <Compile Include="Services\SystemRandomProvider.cs" />
+    <Compile Include="Services\TimerTicker.cs" />
     <Compile Include="ViewModels\LoadersViewModel.cs" />
     <Compile Include="ViewModels\ShellViewModel.cs" />
     <Compile Include="ViewModels\ToDoListViewModel.cs" />
