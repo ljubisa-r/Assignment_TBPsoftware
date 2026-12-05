@@ -18,6 +18,15 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- WPF sklopovi iz .NET Framework-a (Brush, Color, IValueConverter, Dispatcher).
+         Eksplicitno, da testovi ne zavise od toga koje reference Caliburn.Micro paket slučajno donosi.
+         UseWPF nije potreban: test projekat nema XAML. -->
+    <Reference Include="PresentationCore" />
+    <Reference Include="PresentationFramework" />
+    <Reference Include="WindowsBase" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Assignment\Assignment.csproj" />
   </ItemGroup>
 

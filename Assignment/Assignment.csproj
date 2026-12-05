@@ -79,6 +79,7 @@
     </Compile>
     <Compile Include="Bootstrapper.cs" />
     <Compile Include="Commands\RelayCommand.cs" />
+    <Compile Include="Converters\PriorityToBrushConverter.cs" />
     <Compile Include="Models\LoadersSettings.cs" />
     <Compile Include="Models\ThreadWorker.cs" />
     <Compile Include="Models\ThreadWorkerFactory.cs" />
