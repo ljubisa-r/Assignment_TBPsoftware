@@ -22,8 +22,18 @@ namespace Assignment.Tests.UI.Infrastructure
         [TestCleanup]
         public void StopApplication()
         {
-            App?.Dispose();
-            App = null;
+            try
+            {
+                if (App != null && !App.HasExited && TestContext.CurrentTestOutcome != UnitTestOutcome.Passed)
+                {
+                    FailureArtifacts.Save(TestContext, App.MainWindow);
+                }
+            }
+            finally
+            {
+                App?.Dispose();
+                App = null;
+            }
         }
     }
 }
