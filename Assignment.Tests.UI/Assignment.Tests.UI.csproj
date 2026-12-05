@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- UI testovi: FlaUI (UIA3) pokreće Assignment.exe i upravlja njime kao korisnik. -->
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <RootNamespace>Assignment.Tests.UI</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MSTest" Version="4.5.3" />
+    <PackageReference Include="FlaUI.UIA3" Version="5.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Samo redosled build-a: aplikacija mora biti build-ovana pre UI testova; test ne referencira njen kod. -->
+    <ProjectReference Include="..\Assignment\Assignment.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+</Project>

@@ -424,3 +424,7 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+# Lokalne radne beleške (ne idu u repozitorijum)
+GUIDELINES.md
+PLAN.md

@@ -1,6 +1,6 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
-namespace Assignment.Tests.Loaders
+namespace Assignment.Tests.Unit.Loaders
 {
     // Ovi testovi proveravaju logiku LoadersViewModel-a.
     //
@@ -10,6 +10,7 @@ namespace Assignment.Tests.Loaders
     //                            vraca 0 ako su svi thread-ovi cancelovani
 
     [TestClass]
+    [TestCategory("Unit")]
     public class LoadersViewModelTests
     {
         [TestMethod]
