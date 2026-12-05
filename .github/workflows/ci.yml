@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: '1'
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_COVERAGE_TELEMETRY_OPTOUT: '1'
+
+jobs:
+  build-and-test:
+    # Pokreću se Unit i Integration testovi. UI testovi (Assignment.Tests.UI) se ovde namerno ne pokreću:
+    # traže interaktivnu, otključanu Windows sesiju sa pravim ekranom (FlaUI pokreće prozor i čita ga),
+    # što GitHub-hosted runner-i ne garantuju. UI testovi se pokreću lokalno (TESTING.md, odeljak 3).
+    runs-on: windows-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # .NET SDK koji je već na windows-latest image-u je dovoljan (test projekti su net48, SDK samo pokreće alate).
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v3
+
+      - name: Restore .NET tools
+        run: dotnet tool restore
+
+      - name: Build
+        run: msbuild Assignment.sln -restore -p:RestorePackagesConfig=true -p:Configuration=Release
+
+      - name: Unit tests with coverage
+        run: >
+          dotnet tool run dotnet-coverage collect
+          --settings coverage.config --output-format cobertura
+          --output TestResults/coverage/unit.cobertura.xml
+          "dotnet test Assignment.Tests.Unit/Assignment.Tests.Unit.csproj --no-build -c Release --filter TestCategory=Unit --logger trx --results-directory TestResults/unit"
+
+      - name: Integration tests with coverage
+        run: >
+          dotnet tool run dotnet-coverage collect
+          --settings coverage.config --output-format cobertura
+          --output TestResults/coverage/integration.cobertura.xml
+          "dotnet test Assignment.Tests.Integration/Assignment.Tests.Integration.csproj --no-build -c Release --filter TestCategory=Integration --logger trx --results-directory TestResults/integration"
+
+      - name: Coverage report
+        run: >
+          dotnet tool run reportgenerator
+          "-reports:TestResults/coverage/*.cobertura.xml"
+          "-targetdir:TestResults/coverage/report"
+          "-reporttypes:Html;TextSummary;MarkdownSummaryGithub"
+
+      - name: Coverage summary
+        run: Get-Content TestResults/coverage/report/SummaryGithub.md | Add-Content -Path $env:GITHUB_STEP_SUMMARY
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: TestResults/**/*.trx
+          if-no-files-found: warn
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-report
+          path: TestResults/coverage/
+          if-no-files-found: warn
