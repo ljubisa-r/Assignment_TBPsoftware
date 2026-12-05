@@ -1,5 +1,8 @@
 using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 using Assignment.ViewModels;
+using Caliburn.Micro;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace Assignment.Tests.Unit.Shell
@@ -72,6 +75,30 @@ namespace Assignment.Tests.Unit.Shell
             Assert.AreSame(firstToDo, secondToDo);
         }
 
+        [TestMethod]
+        public async Task SwitchingViews_DeactivatesPreviousScreenWithoutClosingIt()
+        {
+            // Arrange
+            var loaders = new LoadersViewModel();
+            var shell = new ShellViewModel(loaders, new ToDoListViewModel());
+            await ((IActivate)shell).ActivateAsync();
+            shell.ActivateLoadersView(null);
+            var deactivations = new List<DeactivationEventArgs>();
+            loaders.Deactivated += (sender, e) =>
+            {
+                deactivations.Add(e);
+                return Task.CompletedTask;
+            };
+
+            // Act
+            shell.ActivateToDoList(null);
+
+            // Assert
+            // Prethodni ekran se samo deaktivira (ne zatvara), pa zadržava stanje i pozadinski rad.
+            Assert.HasCount(1, deactivations);
+            Assert.IsFalse(deactivations[0].WasClosed);
+            Assert.IsFalse(loaders.IsActive);
+        }
         [TestMethod]
         [DataRow(true, false, "loadersViewModel")]
         [DataRow(false, true, "toDoListViewModel")]
