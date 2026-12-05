@@ -79,6 +79,8 @@
     </Compile>
     <Compile Include="Bootstrapper.cs" />
     <Compile Include="Commands\RelayCommand.cs" />
+    <Compile Include="Models\ThreadWorker.cs" />
+    <Compile Include="Services\ITicker.cs" />
     <Compile Include="ViewModels\LoadersViewModel.cs" />
     <Compile Include="ViewModels\ShellViewModel.cs" />
     <Compile Include="ViewModels\ToDoListViewModel.cs" />
