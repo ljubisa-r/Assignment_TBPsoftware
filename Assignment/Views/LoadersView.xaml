@@ -1,12 +1,62 @@
 ﻿<UserControl x:Class="Assignment.Views.LoadersView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
-             xmlns:local="clr-namespace:Assignment.Views" xmlns:local1="clr-namespace:Assignment.ViewModels"
-             mc:Ignorable="d" 
-             d:DesignHeight="450" d:DesignWidth="800">
-    <Grid>
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             mc:Ignorable="d"
+             d:DesignHeight="250" d:DesignWidth="600">
+    <Grid Margin="5">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"></RowDefinition>
+            <RowDefinition Height="Auto"></RowDefinition>
+        </Grid.RowDefinitions>
 
+        <!--Jedan red po thread-u: labela, napredak (traka i procenat) i Cancel-->
+        <ItemsControl Grid.Row="0" ItemsSource="{Binding Threads}" Focusable="False">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Grid Margin="0,2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="130"></ColumnDefinition>
+                            <ColumnDefinition Width="*"></ColumnDefinition>
+                            <ColumnDefinition Width="50"></ColumnDefinition>
+                            <ColumnDefinition Width="80"></ColumnDefinition>
+                        </Grid.ColumnDefinitions>
+
+                        <TextBlock Grid.Column="0" VerticalAlignment="Center" Margin="5,0"
+                                   Text="{Binding Id, StringFormat=Thread progress {0}}"
+                                   AutomationProperties.AutomationId="{Binding Id, StringFormat=ThreadLabel_{0}}"></TextBlock>
+                        <ProgressBar Grid.Column="1" Height="20" Minimum="0" Maximum="100"
+                                     Value="{Binding Progress, Mode=OneWay}"
+                                     AutomationProperties.AutomationId="{Binding Id, StringFormat=ThreadProgress_{0}}"></ProgressBar>
+                        <TextBlock Grid.Column="2" VerticalAlignment="Center" TextAlignment="Right"
+                                   Text="{Binding Progress, Mode=OneWay, StringFormat={}{0:0}%}"
+                                   AutomationProperties.AutomationId="{Binding Id, StringFormat=ThreadProgressText_{0}}"></TextBlock>
+                        <Button Grid.Column="3" Margin="10,0,0,0" Content="Cancel"
+                                Command="{Binding DataContext.CancelCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding}"
+                                AutomationProperties.AutomationId="{Binding Id, StringFormat=ThreadCancel_{0}}"></Button>
+                    </Grid>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!--Prosek napretka aktivnih thread-ova-->
+        <Grid Grid.Row="1" Margin="0,10,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="130"></ColumnDefinition>
+                <ColumnDefinition Width="*"></ColumnDefinition>
+                <ColumnDefinition Width="50"></ColumnDefinition>
+                <ColumnDefinition Width="80"></ColumnDefinition>
+            </Grid.ColumnDefinitions>
+
+            <TextBlock Grid.Column="0" VerticalAlignment="Center" Margin="5,0" FontWeight="Bold" Text="Total progress"></TextBlock>
+            <ProgressBar Grid.Column="1" Height="20" Minimum="0" Maximum="100"
+                         Value="{Binding TotalProgress, Mode=OneWay}"
+                         AutomationProperties.AutomationId="TotalProgress"></ProgressBar>
+            <TextBlock Grid.Column="2" VerticalAlignment="Center" TextAlignment="Right" FontWeight="Bold"
+                       Text="{Binding TotalProgress, Mode=OneWay, StringFormat={}{0:0}%}"
+                       AutomationProperties.AutomationId="TotalProgressText"></TextBlock>
+        </Grid>
     </Grid>
 </UserControl>
