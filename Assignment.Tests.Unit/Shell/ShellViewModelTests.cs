@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
+using Assignment.Services;
+using Assignment.Tests.Unit.Fakes;
 using Assignment.ViewModels;
 using Caliburn.Micro;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -79,7 +82,7 @@ namespace Assignment.Tests.Unit.Shell
         public async Task SwitchingViews_DeactivatesPreviousScreenWithoutClosingIt()
         {
             // Arrange
-            var loaders = new LoadersViewModel();
+            var loaders = new LoadersViewModel(new FakeRandomProvider(20), () => new FakeTicker());
             var shell = new ShellViewModel(loaders, new ToDoListViewModel());
             await ((IActivate)shell).ActivateAsync();
             shell.ActivateLoadersView(null);
@@ -99,6 +102,56 @@ namespace Assignment.Tests.Unit.Shell
             Assert.IsFalse(deactivations[0].WasClosed);
             Assert.IsFalse(loaders.IsActive);
         }
+
+        [TestMethod]
+        public async Task SwitchingToToDoList_KeepsLoadersThreadsRunning()
+        {
+            // Arrange
+            var tickers = new List<FakeTicker>();
+            Func<ITicker> tickerFactory = () =>
+            {
+                var ticker = new FakeTicker();
+                tickers.Add(ticker);
+                return ticker;
+            };
+            var loaders = new LoadersViewModel(new FakeRandomProvider(20), tickerFactory);
+            var shell = new ShellViewModel(loaders, new ToDoListViewModel());
+            await ((IActivate)shell).ActivateAsync();
+
+            // Act
+            shell.ActivateLoadersView(null);
+            shell.ActivateToDoList(null);
+            shell.ActivateLoadersView(null);
+
+            // Assert
+            // Loaders ekran se pri prebacivanju samo deaktivira: thread-ovi rade dalje i ne pokreću se ponovo.
+            Assert.HasCount(3, tickers);
+            Assert.IsTrue(tickers.All(t => t.IsRunning && t.StartCount == 1 && !t.IsDisposed));
+        }
+
+        [TestMethod]
+        public async Task Close_ShellDeactivatedWithClose_StopsLoadersThreads()
+        {
+            // Arrange
+            var tickers = new List<FakeTicker>();
+            Func<ITicker> tickerFactory = () =>
+            {
+                var ticker = new FakeTicker();
+                tickers.Add(ticker);
+                return ticker;
+            };
+            var shell = new ShellViewModel(new LoadersViewModel(new FakeRandomProvider(20), tickerFactory), new ToDoListViewModel());
+            await ((IActivate)shell).ActivateAsync();
+            shell.ActivateLoadersView(null);
+            shell.ActivateToDoList(null);
+
+            // Act
+            await ((IDeactivate)shell).DeactivateAsync(true);
+
+            // Assert
+            Assert.IsTrue(tickers.All(t => !t.IsRunning && t.IsDisposed));
+        }
+
         [TestMethod]
         [DataRow(true, false, "loadersViewModel")]
         [DataRow(false, true, "toDoListViewModel")]
