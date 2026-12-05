@@ -1,17 +1,29 @@
 ﻿using Assignment.Commands;
 using Caliburn.Micro;
 using System;
-using System.Windows.Controls;
 using System.Windows.Input;
 
 namespace Assignment.ViewModels
 {
     public class ShellViewModel : Conductor<object>
     {
+        // Jedna instanca po ekranu: prebacivanje ne pravi nove ViewModel-e,
+        // pa se stanje čuva i thread-ovi Loaders ekrana se ne umnožavaju.
+        private readonly LoadersViewModel _loadersViewModel;
+        private readonly ToDoListViewModel _toDoListViewModel;
+
         public ICommand LoadersCommand { get; set; }
         public ICommand ToDoListCommand { get; set; }
-        public ShellViewModel() 
+
+        public ShellViewModel()
+            : this(new LoadersViewModel(), new ToDoListViewModel())
         {
+        }
+
+        public ShellViewModel(LoadersViewModel loadersViewModel, ToDoListViewModel toDoListViewModel)
+        {
+            _loadersViewModel = loadersViewModel ?? throw new ArgumentNullException(nameof(loadersViewModel));
+            _toDoListViewModel = toDoListViewModel ?? throw new ArgumentNullException(nameof(toDoListViewModel));
             Initialize();
         }
 
@@ -23,12 +35,12 @@ namespace Assignment.ViewModels
 
         public void ActivateLoadersView(object obj)
         {
-            ActiveItem = new LoadersViewModel();
+            ActiveItem = _loadersViewModel;
         }
 
         public void ActivateToDoList(object obj)
         {
-            ActiveItem = new ToDoListViewModel();
+            ActiveItem = _toDoListViewModel;
         }
     }
 }
