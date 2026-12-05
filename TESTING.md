@@ -1,6 +1,6 @@
 # TESTING.md
 
-> **Status:** radna verzija, ažurira se kako rad napreduje. Trenutno pokriva pripremu repozitorijuma, baseline, strukturu test projekata, ispravke početnog koda i Loaders ekran.
+> **Status:** radna verzija, ažurira se kako rad napreduje. Trenutno pokriva pripremu repozitorijuma, baseline, strukturu test projekata, ispravke početnog koda, Loaders ekran i To-Do listu (redosled, boje, Submit forma i prikaz).
 
 ## 1. Pristup testiranju
 
@@ -54,7 +54,7 @@ U Visual Studio-u: *Test Explorer* → grupisanje po *Traits* prikazuje kategori
 
 | Datum | Build | Unit | Integration | UI |
 |---|---|---|---|---|
-| 2026-12-05 | prolazi, 0 upozorenja | 73 testa: 73 prošlo, 0 palo, 0 preskočeno; stabilno u 3 uzastopna pokretanja | 0 testova | 0 testova |
+| 2026-12-05 | prolazi, 0 upozorenja | 124 testa: 124 prošlo, 0 palo, 0 preskočeno; stabilno u 3 uzastopna pokretanja | 0 testova | 0 testova |
 
 Brojevi su po pokretanju, pa se svaki `DataRow` broji posebno:
 
@@ -66,15 +66,20 @@ Brojevi su po pokretanju, pa se svaki `DataRow` broji posebno:
 | `SystemRandomProviderTests` | 1 | 1000 poziva sa fiksnim seed-om ostaje u 10–50 i pogađa obe granice. |
 | `LoadersViewModelTests` | 25 | Tačno 3 thread-a, Total progress za sve kombinacije cancel-a, `CancelCommand`, pokretanje pri prvoj aktivaciji, gašenje pri zatvaranju. Sadrži 3 originalna skeleton testa. |
 | `ShellViewModelTests` | 9 | Ponovno korišćenje ekrana, prethodni ekran se deaktivira a ne zatvara, thread-ovi rade i dok je prikazana To-Do lista, gase se sa aplikacijom. |
-| `RelayCommandTests`, `ToDoSubmitViewModelTests`, `ToDoListViewModelTests` | 7 + 3 + 1 | Ispravke početnog koda (odeljak 7). |
+| `ToDoOrderingTests` | 19 | Pravilo redosleda: sva tri prioriteta, prazna lista, isti prioritet čuva redosled dodavanja, nedostajući prioriteti, tabela nad [1,1,2,3], scenario 3,1,2,1,3,2 → B,D,C,F,A,E, provere argumenata. |
+| `ToDoItemTests` | 8 | Stavka čuva ime i prioritet; prazno ime i prioritet van 1–3 se odbijaju. |
+| `PriorityToBrushConverterTests` | 8 | 1 → crvena, 2 → žuta, 3 → zelena; 0, 4, null i string → providna; `ConvertBack` nije podržan. |
+| `ToDoSubmitViewModelTests` | 15 | Submit predaje stavku sa istim vrednostima, ime se trim-uje i prazni, prioritet ostaje; Submit je onemogućen bez imena (null, prazno, razmaci) ili bez prioriteta; promena imena diže `CanExecuteChanged`; obaveštenja o promeni; provera callback-a. |
+| `ToDoListViewModelTests` | 5 | Lista je na početku prazna, `Add` ubacuje na mesto po pravilu redosleda, niz unosa ostaje uređen, null se odbija, Submit iz forme dodaje stavku u listu. |
+| `RelayCommandTests` | 7 | `CanExecute` predikat i `RaiseCanExecuteChanged` (odeljak 7). |
 
 Svih šest originalnih skeleton testova je implementirano; nijedan više ne koristi `Assert.Inconclusive`.
 
-Unit projekat referencira paket `Caliburn.Micro` 4.0.212 (ista verzija kao glavni projekat). Legacy projekat sa `packages.config` ne prenosi svoje pakete tranzitivno, a testovi koriste tipove iz Caliburn-a (`Screen`, `Conductor`, `PropertyChanged`).
+Unit projekat referencira paket `Caliburn.Micro` 4.0.212 (ista verzija kao glavni projekat). Legacy projekat sa `packages.config` ne prenosi svoje pakete tranzitivno, a testovi koriste tipove iz Caliburn-a (`Screen`, `Conductor`, `PropertyChanged`). WPF sklopovi (`PresentationCore`, `PresentationFramework`, `WindowsBase`) su referencirani eksplicitno, jer ih koriste testovi konvertera boja i `RelayCommand`-a.
 
 ## 5. Šta (još) nije pokriveno
 
-To-Do funkcionalnosti (sortiranje, boje, Submit) još nisu implementirane, pa ni njihovi testovi ne postoje.
+To-Do lista je povezana sa ekranom. Pravila (redosled, boje, kada je Submit dozvoljen, šta se dešava posle Submit-a) pokrivaju unit testovi. XAML (`ToDoListView.xaml`: boja pozadine stavke, raspored, `AutomationId`-jevi) unit testovi ne pokrivaju; to rade UI testovi, a do tada je ručno (UI Automation) provereno: unos A3, B1, C2, D1, E3, F2 daje B, D, C, F, A, E sa crvenom, žutom i zelenom pozadinom, a lista ostaje ista posle prebacivanja ekrana.
 
 Pravi `TimerTicker` (pozadinska nit, interval od 1 s) unit testovi ne pokreću: proveravaju samo podrazumevani interval i odbijanje neispravnog intervala. Ponašanje sa pravim vremenom (napredak raste, cancelovan thread stoji, Total se ažurira) pokrivaju integracioni testovi sa skraćenim intervalom. Da se Cancel dugme zaista onemogući na ekranu posle klika, proveravaju UI testovi.
 
@@ -89,7 +94,12 @@ Pretpostavke donete do sada, odnosno planirane za korake koji slede. Svaka će b
 - **„Inicijalizacija forme“**: thread-ovi se prave zajedno sa `LoadersViewModel`-om, a pokreću pri prvom prikazu Loaders ekrana (`OnInitializeAsync`, izvršava se jednom). Dok je prikazana To-Do lista, thread-ovi rade dalje; povratak na Loaders ih ne pokreće ponovo. Gase se tek kad se zatvori aplikacija.
 - **Prebacivanje između ekrana** ne pravi nove ViewModel-e: `ShellViewModel` čuva po jednu instancu `LoadersViewModel` i `ToDoListViewModel` i ponovo ih aktivira. `ShellViewModel` je `Conductor<object>.Collection.OneActive`, koji prethodni ekran samo deaktivira; obični `Conductor<object>` bi ga zatvorio i time ugasio thread-ove.
 - **Napredak se ažurira sa pozadinske niti.** Svaki thread ima svoj `TimerTicker` (posebna nit, čeka na `CancellationToken` između otkucaja). `ThreadWorker` čuva stanje pod `lock`-om, a `LoadersViewModel` javlja promenu `TotalProgress`-a preko Caliburn-a, koji je prebacuje na UI nit.
-- **Posle Submit-a** polje za ime se prazni.
+- **Neispravna To-Do stavka se odbija** već u modelu: prazno ime ili prioritet van 1–3 bacaju izuzetak, pa lista nikad ne sadrži takvu stavku.
+- **Submit je onemogućen** dok ime nije uneto (prazno ili samo razmaci se ne računaju) i dok prioritet nije izabran. Na početku prioritet nije izabran.
+- **Ime se trim-uje** pre nego što se stavka napravi (`"  Kupi hleb "` → `"Kupi hleb"`).
+- **Posle Submit-a** polje za ime se prazni, a **izabrani prioritet ostaje**, da bi se brže unelo više stavki istog prioriteta.
+- **Stavke istog prioriteta** ostaju u redosledu unosa (nova ide iza poslednje stavke istog prioriteta).
+- **Nepoznat prioritet** (van 1–3) bi se prikazao providnom pozadinom; model takvu stavku ne dozvoljava, pa je to samo zaštita u konverteru.
 - **Integracioni i UI testovi** koriste skraćeni interval tajmera, što zadatak eksplicitno dozvoljava, da testovi ne bi trajali desetinama sekundi.
 - **Legacy format glavnog projekta** se zadržava. Build ide preko `msbuild`, ne preko `dotnet build`.
 
