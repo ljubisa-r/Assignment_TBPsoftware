@@ -1,6 +1,6 @@
 # TESTING.md
 
-> **Status:** radna verzija, ažurira se kako rad napreduje. Trenutno pokriva pripremu repozitorijuma, baseline, strukturu test projekata i ispravke početnog koda.
+> **Status:** radna verzija, ažurira se kako rad napreduje. Trenutno pokriva pripremu repozitorijuma, baseline, strukturu test projekata, ispravke početnog koda i Loaders ekran.
 
 ## 1. Pristup testiranju
 
@@ -19,7 +19,7 @@ Paralelizacija je podešena eksplicitno u `Properties/AssemblyInfo.cs` svakog pr
 | Alat | Verzija | Zašto |
 |---|---|---|
 | **MSTest** (metapaket `MSTest`) | 4.5.3 | Već postavljen u zadatku, pa su postojeći skeleton testovi preneti bez prepisivanja. Podržava `TestCategory`, `DataRow` (data-driven testovi) i kontrolu paralelizacije. Metapaket donosi framework, adapter, `Microsoft.NET.Test.Sdk` i analyzere. |
-| **Moq** | 4.21.0 | Najrašireniji mocking framework za .NET. Koristi se samo za granice sistema (tajmer, izvor slučajnih brojeva), ne za domenske klase. |
+| **Moq** | 4.21.0 | Najrašireniji mocking framework za .NET, predviđen za granice sistema. Za tajmer i izvor slučajnih brojeva su ipak dovoljni jednostavni ručno pisani fake-ovi (`FakeTicker`, `FakeRandomProvider` u `Fakes/`): čitljiviji su u testu i omogućavaju ručno okidanje otkucaja. |
 | **FlaUI.UIA3** | 5.0.0 | Upravlja WPF aplikacijom preko UI Automation-a direktno iz testa. Za razliku od WinAppDriver-a ne traži poseban server ni Developer Mode, i aktivno se održava. |
 | **SDK-style test projekti** (net48) | – | Kratki `.csproj` fajlovi sa `PackageReference` umesto `packages.config`, i rad sa `dotnet test`. |
 
@@ -54,24 +54,41 @@ U Visual Studio-u: *Test Explorer* → grupisanje po *Traits* prikazuje kategori
 
 | Datum | Build | Unit | Integration | UI |
 |---|---|---|---|---|
-| 2026-12-05 | prolazi, 0 upozorenja | 22 testa: 16 prošlo, 0 palo, 6 preskočeno (`Assert.Inconclusive`); stabilno u 3 uzastopna pokretanja | 0 testova | 0 testova |
+| 2026-12-05 | prolazi, 0 upozorenja | 73 testa: 73 prošlo, 0 palo, 0 preskočeno; stabilno u 3 uzastopna pokretanja | 0 testova | 0 testova |
 
-Šest skeleton testova (`ThreadWorkerTests`, `LoadersViewModelTests`) su preneti iz početnog projekta i za sada su *Inconclusive*. Implementiraju se zajedno sa klasama `ThreadWorker` i `LoadersViewModel`.
+Brojevi su po pokretanju, pa se svaki `DataRow` broji posebno:
 
-Ostalih 16 testova pokriva ispravke početnog koda (odeljak 7): `RelayCommandTests` (6), `ToDoSubmitViewModelTests` (3), `ToDoListViewModelTests` (1) i `ShellViewModelTests` (6). Brojevi su po pokretanju, pa se svaki `DataRow` broji posebno.
+| Klasa testova | Broj | Šta pokriva |
+|---|---|---|
+| `ThreadWorkerTests` | 15 | Napredak thread-a (uključujući 0%, 100%, Elapsed > Duration, Duration = 0), `Tick`, `Cancel`, obaveštenja o promeni. Sadrži 3 originalna skeleton testa. |
+| `ThreadWorkerTickerTests` | 9 | Thread sa tickerom: otkucaj povećava napredak, posle Cancel-a i po završetku se ignoriše, ticker se zaustavlja i oslobađa. |
+| `ThreadWorkerFactoryTests` | 3 | Trajanje iz izvora slučajnih brojeva, opseg `Next(10, 51)`, Id-jevi 1–3. |
+| `SystemRandomProviderTests` | 1 | 1000 poziva sa fiksnim seed-om ostaje u 10–50 i pogađa obe granice. |
+| `LoadersViewModelTests` | 25 | Tačno 3 thread-a, Total progress za sve kombinacije cancel-a, `CancelCommand`, pokretanje pri prvoj aktivaciji, gašenje pri zatvaranju. Sadrži 3 originalna skeleton testa. |
+| `ShellViewModelTests` | 9 | Ponovno korišćenje ekrana, prethodni ekran se deaktivira a ne zatvara, thread-ovi rade i dok je prikazana To-Do lista, gase se sa aplikacijom. |
+| `RelayCommandTests`, `ToDoSubmitViewModelTests`, `ToDoListViewModelTests` | 7 + 3 + 1 | Ispravke početnog koda (odeljak 7). |
+
+Svih šest originalnih skeleton testova je implementirano; nijedan više ne koristi `Assert.Inconclusive`.
 
 Unit projekat referencira paket `Caliburn.Micro` 4.0.212 (ista verzija kao glavni projekat). Legacy projekat sa `packages.config` ne prenosi svoje pakete tranzitivno, a testovi koriste tipove iz Caliburn-a (`Screen`, `Conductor`, `PropertyChanged`).
 
 ## 5. Šta (još) nije pokriveno
 
-Funkcionalnosti iz zadatka (Loaders, sortiranje i boje To-Do liste, Submit) još nisu implementirane, pa ni njihovi testovi ne postoje. Promena binding-a u `ToDoSubmitView.xaml` nema automatski test (XAML se ne testira unit testovima); pokriće je dati UI testovi, a ručno je provereno da uneti tekst ostaje posle prebacivanja ekrana. Ovaj odeljak se na kraju dopunjuje onim što svesno ostaje nepokriveno (npr. XAML izgled i `Bootstrapper`) i razlogom zašto.
+To-Do funkcionalnosti (sortiranje, boje, Submit) još nisu implementirane, pa ni njihovi testovi ne postoje.
+
+Pravi `TimerTicker` (pozadinska nit, interval od 1 s) unit testovi ne pokreću: proveravaju samo podrazumevani interval i odbijanje neispravnog intervala. Ponašanje sa pravim vremenom (napredak raste, cancelovan thread stoji, Total se ažurira) pokrivaju integracioni testovi sa skraćenim intervalom. Da se Cancel dugme zaista onemogući na ekranu posle klika, proveravaju UI testovi.
+
+Promena binding-a u `ToDoSubmitView.xaml` nema automatski test (XAML se ne testira unit testovima); pokriće je dati UI testovi, a ručno je provereno da uneti tekst ostaje posle prebacivanja ekrana. Ovaj odeljak se na kraju dopunjuje onim što svesno ostaje nepokriveno (npr. XAML izgled i `Bootstrapper`) i razlogom zašto.
 
 ## 6. Pretpostavke
 
 Pretpostavke donete do sada, odnosno planirane za korake koji slede. Svaka će biti potvrđena ili ispravljena kad se korak uradi.
 
-- **Završen thread (100%)** je i dalje „ne-cancelovan“, pa ulazi u Total progress.
-- **Prebacivanje između ekrana** ne pravi nove ViewModel-e (implementirano): `ShellViewModel` čuva po jednu instancu `LoadersViewModel` i `ToDoListViewModel` i ponovo ih aktivira. Stanje Loaders-a i To-Do liste se čuva, a thread-ovi se ne umnožavaju.
+- **Završen thread (100%)** je i dalje „ne-cancelovan“, pa ulazi u Total progress sa 100% (test `TotalProgress_WhenThreadCompleted_StillCountsAsActive`). Cancel dugme ostaje dostupno i za završen thread; ako ga korisnik klikne, thread izlazi iz proseka.
+- **Nasumično trajanje** je ceo broj sekundi od 10 do 50, **uključujući obe granice** (`Random.Next(10, 51)`, jer je gornja granica ekskluzivna).
+- **„Inicijalizacija forme“**: thread-ovi se prave zajedno sa `LoadersViewModel`-om, a pokreću pri prvom prikazu Loaders ekrana (`OnInitializeAsync`, izvršava se jednom). Dok je prikazana To-Do lista, thread-ovi rade dalje; povratak na Loaders ih ne pokreće ponovo. Gase se tek kad se zatvori aplikacija.
+- **Prebacivanje između ekrana** ne pravi nove ViewModel-e: `ShellViewModel` čuva po jednu instancu `LoadersViewModel` i `ToDoListViewModel` i ponovo ih aktivira. `ShellViewModel` je `Conductor<object>.Collection.OneActive`, koji prethodni ekran samo deaktivira; obični `Conductor<object>` bi ga zatvorio i time ugasio thread-ove.
+- **Napredak se ažurira sa pozadinske niti.** Svaki thread ima svoj `TimerTicker` (posebna nit, čeka na `CancellationToken` između otkucaja). `ThreadWorker` čuva stanje pod `lock`-om, a `LoadersViewModel` javlja promenu `TotalProgress`-a preko Caliburn-a, koji je prebacuje na UI nit.
 - **Posle Submit-a** polje za ime se prazni.
 - **Integracioni i UI testovi** koriste skraćeni interval tajmera, što zadatak eksplicitno dozvoljava, da testovi ne bi trajali desetinama sekundi.
 - **Legacy format glavnog projekta** se zadržava. Build ide preko `msbuild`, ne preko `dotnet build`.
@@ -85,4 +102,5 @@ Pretpostavke donete do sada, odnosno planirane za korake koji slede. Svaka će b
 | 3 | `ToDoSubmitViewModel` koristi privatne auto-propertije kao polja i imena propertija kao string literale | Obična privatna polja i `nameof(...)`, pa preimenovanje propertija ne može tiho da pokvari obaveštenja. | `ToDoSubmitViewModelTests` |
 | 4 | `TextBox` u `ToDoSubmitView.xaml` ima `Mode=OneWayToSource` | `Mode=TwoWay, UpdateSourceTrigger=PropertyChanged`, da bi ViewModel mogao da isprazni polje posle Submit-a i da se uneti tekst prikaže posle prebacivanja ekrana. | ručno; UI testovi |
 | 5 | `ToDoListViewModel` ne nasleđuje `ViewModelBase` | Nasleđuje `ViewModelBase` (Caliburn `Screen`), kao ostali ViewModel-i, pa ima obaveštenja o promenama i životni ciklus aktivacije. | `ToDoListViewModelTests` |
-| 6 | `ShellViewModel` pri svakom kliku pravi novi child ViewModel (gubi se stanje, a thread-ovi Loaders-a bi se umnožavali) | Čuva po jednu instancu svakog ekrana (constructor injection + podrazumevani konstruktor za Caliburn) i ponovo je aktivira. | `ShellViewModelTests` |
+| 6 | `ShellViewModel` pri svakom kliku pravi novi child ViewModel (gubi se stanje, a thread-ovi Loaders-a bi se umnožavali) | Čuva po jednu instancu svakog ekrana (constructor injection + podrazumevani konstruktor za Caliburn) i ponovo je aktivira. Uz Loaders ekran je prešao na `Conductor<object>.Collection.OneActive`, da prebacivanje ne zatvara ekran sa thread-ovima. | `ShellViewModelTests` |
+| 7 | `RelayCommand` nije imao način da javi da se `CanExecute` promenio bez korisničkog unosa (Cancel dugme je ostajalo omogućeno kad se klik simulira kroz UI Automation) | Dodat `RaiseCanExecuteChanged()`, koji `LoadersViewModel` poziva posle Cancel-a. | `RelayCommandTests` (sinhrono obrađuje red Dispatcher-a); UI testovi |
