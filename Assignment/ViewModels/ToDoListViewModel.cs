@@ -1,12 +1,6 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace Assignment.ViewModels
+﻿namespace Assignment.ViewModels
 {
-    public class ToDoListViewModel
+    public class ToDoListViewModel : ViewModelBase
     {
         public ToDoSubmitViewModel ToDoSubmitViewModel { get; set; }
 
