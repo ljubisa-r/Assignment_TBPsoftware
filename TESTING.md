@@ -6,8 +6,8 @@ Testovi prate piramidu: najviše brzih unit testova, manje integracionih i nekol
 
 | Nivo | Projekat | Kategorija | Šta proverava | Paralelno |
 |---|---|---|---|---|
-| Unit | `Assignment.Tests.Unit` | `Unit` | Jednu klasu: napredak thread-a i Total progress (sa graničnim slučajevima), opseg trajanja 10–50 s, redosled To-Do stavki, boja po prioritetu, Submit forma, opcija `--tick-ms`. Bez pravih thread-ova, tajmera i `Thread.Sleep`: tajmer i slučajni brojevi su zamenjeni fake-ovima. | Da |
-| Integracioni | `Assignment.Tests.Integration` | `Integration` | ViewModel-i sa pravim `ThreadWorker`-ima i `TimerTicker`-om (otkucaj 20 ms): napredak raste, otkazan thread stoji, Total progress se ažurira, thread-ovi rade i dok je prikazana To-Do lista; tok forma → lista kroz komande. | Ne |
+| Unit | `Assignment.Tests.Unit` | `Unit` | Jednu klasu: napredak i Total progress (i granični slučajevi), trajanje 10–50 s, redosled To-Do stavki, boje, Submit forma, `--tick-ms`. Tajmer i slučajni brojevi su fake-ovi, bez pravih thread-ova i `Thread.Sleep`. | Da |
+| Integracioni | `Assignment.Tests.Integration` | `Integration` | ViewModel-i sa pravim `ThreadWorker`-ima i `TimerTicker`-om (otkucaj 20 ms): napredak, Cancel, Total progress, rad u pozadini; tok forma → lista kroz komande. | Ne |
 | UI | `Assignment.Tests.UI` | `UI` | Pokrenut `Assignment.exe`, kojim FlaUI upravlja kao korisnik: prebacivanje ekrana, napredak i Cancel, Total progress, unos stavki, redosled i boja. | Ne |
 
 Testovi na sporijim nivoima čekaju na stanje (helperi `WaitUntil` i `UiWait`, provera na 10–50 ms), nikad fiksnom pauzom. Svaki test je nezavisan: integracioni test pravi svoje ViewModel-e i gasi tajmere u `TestCleanup`, a UI test pokreće svoju instancu aplikacije. Gde ima smisla, testovi su data-driven (`DataRow`).
@@ -18,6 +18,7 @@ Testovi na sporijim nivoima čekaju na stanje (helperi `WaitUntil` i `UiWait`, p
 - **FlaUI (UIA3)** – upravlja WPF aplikacijom preko UI Automation-a, kao biblioteka u samom test procesu. WinAppDriver traži poseban server i Developer Mode, a Microsoft ga više aktivno ne razvija. Appium za Windows se oslanja na isti WinAppDriver. Sliku prozora (za proveru boje i priloge pri padu) daje Windows API `PrintWindow`, pa je tačna i kad drugi prozor prekriva aplikaciju.
 - **Ručno pisani fake-ovi** (`FakeTicker`, `FakeRandomProvider`) umesto mocking biblioteke – interfejsi su mali, a test treba da „otkucava“ tajmer na komandu. Ručna klasa je za to čitljivija od podešavanja mock-a. Paket Moq je referenciran u unit projektu, ali ga trenutno nijedan test ne koristi.
 - **UI Automation `AutomationId`** u XAML-u – stabilni lokatori, nezavisni od teksta i rasporeda. Page Object-i (`ShellPage`, `LoadersPage`, `ToDoPage`) drže lokatore na jednom mestu.
+- **dotnet-coverage + ReportGenerator** (lokalni alati, `.config/dotnet-tools.json`) – Microsoft code coverage pouzdano radi za .NET Framework. Coverlet je za net48 davao prazan izveštaj. `coverage.config` meri samo `Assignment.exe`, bez koda iz XAML-a.
 
 ## 3. Kako se pokreću testovi
 
@@ -30,9 +31,9 @@ dotnet test Assignment.Tests.Integration\Assignment.Tests.Integration.csproj --n
 dotnet test Assignment.Tests.UI\Assignment.Tests.UI.csproj --no-build --filter TestCategory=UI
 ```
 
-Build ide preko `msbuild`-a, a `dotnet test` se poziva po projektu sa `--no-build` (vidi odeljak 7). U Visual Studio-u Test Explorer, grupisan po *Traits*, prikazuje sve tri kategorije.
+U Visual Studio-u Test Explorer, grupisan po *Traits*, prikazuje sve tri kategorije.
 
-**UI testovi** pokreću `Assignment\bin\<Konfiguracija>\Assignment.exe`, pa rešenje mora prvo da se build-uje. Ako exe ne postoji, test pada sa porukom koja navodi putanju i komandu. Preduslovi su:
+**UI testovi** pokreću `Assignment\bin\<Konfiguracija>\Assignment.exe`, pa rešenje mora prvo da se build-uje. Preduslovi su:
 
 - interaktivna sesija sa otključanim ekranom (ne servis i ne minimizovana RDP sesija);
 - tokom testova ne dirati miš i tastaturu.
@@ -40,6 +41,17 @@ Build ide preko `msbuild`-a, a `dotnet test` se poziva po projektu sa `--no-buil
 Skaliranje ekrana nije bitno, jer je test proces DPI-aware.
 
 **Opcija `--tick-ms=N`** zadaje interval otkucaja Loaders thread-ova u milisekundama. UI testovi pokreću aplikaciju sa `--tick-ms=100`, pa thread traje 1–5 s umesto 10–50 s. Bez opcije, ili sa neispravnom vrednošću, važi 1 s, kako zadatak traži.
+
+**Code coverage** (Unit + Integration, izveštaj u `TestResults\coverage\report\index.html`):
+
+```powershell
+dotnet tool restore
+dotnet tool run dotnet-coverage collect --settings coverage.config --output-format cobertura --output TestResults/coverage/unit.cobertura.xml "dotnet test Assignment.Tests.Unit/Assignment.Tests.Unit.csproj --no-build --filter TestCategory=Unit"
+dotnet tool run dotnet-coverage collect --settings coverage.config --output-format cobertura --output TestResults/coverage/integration.cobertura.xml "dotnet test Assignment.Tests.Integration/Assignment.Tests.Integration.csproj --no-build --filter TestCategory=Integration"
+dotnet tool run reportgenerator "-reports:TestResults/coverage/*.cobertura.xml" "-targetdir:TestResults/coverage/report" "-reporttypes:Html;TextSummary"
+```
+
+**CI** (`.github/workflows/ci.yml`, GitHub Actions, `windows-latest`) se pokreće na push i pull request ka `main` i ručno. Radi Release build, pa Unit i Integration testove sa coverage-om. Sažetak pokrivenosti upisuje u rezime run-a, a artefakti su `test-results` (TRX) i `coverage-report` (HTML). **UI testovi se u CI-ju ne pokreću**: traže interaktivnu, otključanu sesiju sa pravim ekranom, što GitHub-hosted runner ne garantuje. Pokreću se lokalno.
 
 **Kad UI test padne**, priloži se snimak prozora (`<test>_<vreme>.png`) i ispis UI stabla (`<test>_<vreme>_uitree.txt`). Prilaže ih `TestContext.AddResultFile`, pa se vide u Test Explorer-u i u TRX izveštaju (`--logger trx`, folder `TestResults`).
 
@@ -49,17 +61,16 @@ Skaliranje ekrana nije bitno, jer je test proces DPI-aware.
 |---|---|---|---|
 | Unit | 136 | svi prolaze | ~1 s |
 | Integration | 16 | svi prolaze, stabilno u 5 uzastopnih pokretanja | ~3–4 s |
-| UI | 12 | svi prolaze, stabilno u 3 uzastopna pokretanja | ~45 s |
+| UI | 12 | svi prolaze, stabilno u 3 uzastopna pokretanja (samo lokalno) | ~45 s |
 
-Build je bez upozorenja. Svih šest originalnih skeleton testova (`ThreadWorkerTests`, `LoadersViewModelTests`) je implementirano. Broje se pokretanja, pa se svaki `DataRow` računa posebno.
+Pokrivenost koda (Unit + Integration, Release): **93% linija, 90,7% grana** (Models 94% / 86%, Services 96% / 83%, ViewModels 100% / 100%). Build je bez upozorenja. Svih šest originalnih skeleton testova je implementirano. Svaki `DataRow` se broji kao poseban test.
 
 ## 5. Šta nije pokriveno i zašto
 
-- **Pravo vreme iz zadatka** (otkucaj 1 s, trajanje 10–50 s) se ne čeka ni u jednom testu, jer bi test trajao minutima. Logiku pokrivaju unit testovi, a ponašanje sa pravim tajmerom integracioni testovi sa kraćim otkucajem. Podrazumevani interval od 1 s je proveren unit testom i ručno u aplikaciji.
+- **Pravo vreme iz zadatka** (otkucaj 1 s, trajanje 10–50 s) se ne čeka ni u jednom testu, jer bi test trajao minutima. Integracioni i UI testovi koriste kraći otkucaj; podrazumevani 1 s proveren je unit testom i ručno.
 - **Izgled ekrana** (raspored, fontovi, poravnanje) nema automatsku proveru. UI testovi proveravaju sadržaj, stanje kontrola i boju stavki. Boja se čita sa slike prozora, jer UI Automation ne izlaže pozadinu.
 - **Fizički klik i tastatura**: UI testovi rade preko UI Automation pattern-a (Invoke, Value, SelectionItem). To je stabilnije, ali ne proverava redosled fokusa (Tab).
-- **`Bootstrapper`** nema unit test, jer ga pravi WPF pri pokretanju. Pokrivaju ga UI testovi, koji svi pokreću aplikaciju.
-- **Code coverage i CI pipeline** nisu uključeni.
+- **`Bootstrapper`** (0% u coverage-u) pravi WPF pri pokretanju, pa ga pokrivaju samo UI testovi.
 
 ## 6. Pretpostavke
 
@@ -73,13 +84,8 @@ Build je bez upozorenja. Svih šest originalnih skeleton testova (`ThreadWorkerT
 
 ## 7. Uočeni problemi i odluke
 
-- **`dotnet test Assignment.sln` ne radi**: dotnet CLI ne ume da build-uje legacy WPF projekat (`GenerateResource`, MSB4216). Glavni projekat je namerno ostao u originalnom formatu, pa se build radi `msbuild`-om, a testovi po projektu sa `--no-build`.
+- **`dotnet test Assignment.sln` ne radi**: dotnet CLI ne ume da build-uje legacy WPF projekat (`GenerateResource`, MSB4216). Glavni projekat je namerno ostao u originalnom formatu, pa build ide preko `msbuild`-a, a `dotnet test` po projektu sa `--no-build`.
 - **Caliburn `Conductor<object>`** pri prebacivanju zatvara prethodni ekran i time bi ugasio thread-ove. `ShellViewModel` je zato `Conductor<object>.Collection.OneActive` i čuva po jednu instancu svakog ekrana.
 - **Cancel dugme je ostajalo omogućeno** kad se klik zada kroz UI Automation, jer WPF osvežava `CanExecute` tek na korisnički unos. Dodat je `RelayCommand.RaiseCanExecuteChanged()`.
 - **Provera boje u UI testovima**: pri skaliranju > 100% snimak je pokazivao pogrešan deo ekrana dok test proces nije postao DPI-aware. Snimak ekrana je pogrešan i kad drugi prozor prekrije aplikaciju, pa se slika uzima preko `PrintWindow` (prozor iscrtava sam sebe).
-- **Ispravke početnog koda**:
-  - fajl `RellayCommand.cs` preimenovan je u `RelayCommand.cs`;
-  - `RelayCommand` je dobio `CanExecute` predikat;
-  - `ToDoSubmitViewModel` koristi polja i `nameof`;
-  - `TextBox` za ime ima `TwoWay` binding (bio je `OneWayToSource`, pa forma nije mogla da se isprazni);
-  - `ToDoListViewModel` nasleđuje `ViewModelBase`.
+- **Ispravke početnog koda**: `RellayCommand.cs` → `RelayCommand.cs`; `CanExecute` predikat u `RelayCommand`; polja i `nameof` u `ToDoSubmitViewModel`; `TwoWay` binding za ime (`OneWayToSource` nije dozvoljavao da se forma isprazni); `ToDoListViewModel` nasleđuje `ViewModelBase`.
