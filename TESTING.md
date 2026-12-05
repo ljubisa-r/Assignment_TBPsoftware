@@ -1,6 +1,6 @@
 # TESTING.md
 
-> **Status:** radna verzija, ažurira se kako rad napreduje. Trenutno pokriva pripremu repozitorijuma, baseline, strukturu test projekata, ispravke početnog koda, Loaders ekran i To-Do listu (redosled, boje, Submit forma i prikaz).
+> **Status:** radna verzija, ažurira se kako rad napreduje. Trenutno pokriva pripremu repozitorijuma, baseline, strukturu test projekata, ispravke početnog koda, Loaders ekran, To-Do listu (redosled, boje, Submit forma i prikaz) i integracione testove.
 
 ## 1. Pristup testiranju
 
@@ -9,7 +9,7 @@ Testovi su podeljeni po piramidi, na tri nivoa. Svaki nivo je u zasebnom projekt
 | Nivo | Projekat | Kategorija | Šta proverava | Paralelno |
 |---|---|---|---|---|
 | Unit | `Assignment.Tests.Unit` | `Unit` | Jednu klasu ili funkciju: napredak thread-a, Total progress, redosled To-Do stavki, boje, submit. Bez pravih thread-ova, tajmera i `Thread.Sleep`. | Da (`MethodLevel`) |
-| Integracioni | `Assignment.Tests.Integration` | `Integration` | Više komponenti zajedno: Loaders sa pravim tajmerima i skraćenim intervalom, tok Submit forma → lista. | Ne |
+| Integracioni | `Assignment.Tests.Integration` | `Integration` | Više komponenti zajedno, bez UI-a: pravi `TimerTicker` (interval 20 ms) sa pravim `ThreadWorker`-ima i `LoadersViewModel`-om, prebacivanje ekrana kroz `ShellViewModel`, tok Submit forma → lista. Na promene se čeka helperom `WaitUntil`, ne fiksnom pauzom. | Ne |
 | UI | `Assignment.Tests.UI` | `UI` | Pokrenuta aplikacija kojom se upravlja kao korisnik (klik, unos, izbor). | Ne |
 
 Paralelizacija je podešena eksplicitno u `Properties/AssemblyInfo.cs` svakog projekta. Unit testovi nemaju deljeno stanje, pa mogu paralelno. Integracioni i UI testovi rade sa pravim vremenom i jednim prozorom aplikacije, pa idu jedan za drugim radi stabilnosti.
@@ -43,6 +43,8 @@ dotnet test Assignment.Tests.Integration\Assignment.Tests.Integration.csproj --n
 dotnet test Assignment.Tests.UI\Assignment.Tests.UI.csproj --no-build --filter TestCategory=UI
 ```
 
+Integracioni testovi traju oko 4 s (sa pokretanjem `dotnet test` oko 9 s).
+
 U Visual Studio-u: *Test Explorer* → grupisanje po *Traits* prikazuje kategorije `Unit`, `Integration` i `UI`.
 
 ### Uočeni problemi pri pokretanju
@@ -54,7 +56,7 @@ U Visual Studio-u: *Test Explorer* → grupisanje po *Traits* prikazuje kategori
 
 | Datum | Build | Unit | Integration | UI |
 |---|---|---|---|---|
-| 2026-12-05 | prolazi, 0 upozorenja | 124 testa: 124 prošlo, 0 palo, 0 preskočeno; stabilno u 3 uzastopna pokretanja | 0 testova | 0 testova |
+| 2026-12-05 | prolazi, 0 upozorenja | 124 testa: 124 prošlo, 0 palo, 0 preskočeno; stabilno u 3 uzastopna pokretanja | 16 testova: 16 prošlo; stabilno u 5 uzastopnih pokretanja, ~4 s svako | 0 testova |
 
 Brojevi su po pokretanju, pa se svaki `DataRow` broji posebno:
 
@@ -73,15 +75,28 @@ Brojevi su po pokretanju, pa se svaki `DataRow` broji posebno:
 | `ToDoListViewModelTests` | 5 | Lista je na početku prazna, `Add` ubacuje na mesto po pravilu redosleda, niz unosa ostaje uređen, null se odbija, Submit iz forme dodaje stavku u listu. |
 | `RelayCommandTests` | 7 | `CanExecute` predikat i `RaiseCanExecuteChanged` (odeljak 7). |
 
+Integracioni testovi:
+
+| Klasa testova | Broj | Šta pokriva |
+|---|---|---|
+| `WaitHelperTests` | 2 | Pomoćnik za čekanje vraća čim je uslov ispunjen, a po isteku vremena pada sa porukom. |
+| `TimerTickerIntegrationTests` | 2 | Pravi ticker otkucava više puta; posle `Stop`-a više ne otkucava (dok drugi ticker nastavlja). |
+| `LoadersIntegrationTests` | 6 | Napredak raste sa pravim tajmerima; otkazan thread stoji dok drugi napreduje; `TotalProgress` javlja promene i posle cancel-a je prosek preostalih; svi thread-ovi stižu do 100% i ticker-i staju; svi otkazani → 0%; thread-ovi rade i dok je prikazana To-Do lista. |
+| `ToDoFlowIntegrationTests` | 6 | Unos A3, B1, C2, D1, E3, F2 kroz formu daje B, D, C, F, A, E; neispravan unos (prazno ime, razmaci, bez prioriteta) ne dodaje stavku; forma je posle Submit-a spremna za sledeću stavku; stavke ostaju posle prebacivanja ekrana. |
+
+Svaki test pokreće ekran kroz Caliburn aktivaciju i zatvara ga u `TestCleanup`, koji proverava i da nijedan ticker ne radi posle testa.
+
 Svih šest originalnih skeleton testova je implementirano; nijedan više ne koristi `Assert.Inconclusive`.
 
 Unit projekat referencira paket `Caliburn.Micro` 4.0.212 (ista verzija kao glavni projekat). Legacy projekat sa `packages.config` ne prenosi svoje pakete tranzitivno, a testovi koriste tipove iz Caliburn-a (`Screen`, `Conductor`, `PropertyChanged`). WPF sklopovi (`PresentationCore`, `PresentationFramework`, `WindowsBase`) su referencirani eksplicitno, jer ih koriste testovi konvertera boja i `RelayCommand`-a.
 
 ## 5. Šta (još) nije pokriveno
 
+Integracioni testovi rade nad ViewModel-ima, bez prozora: binding-e, XAML, boje na ekranu i stvarne klikove ostavljaju UI testovima.
+
 To-Do lista je povezana sa ekranom. Pravila (redosled, boje, kada je Submit dozvoljen, šta se dešava posle Submit-a) pokrivaju unit testovi. XAML (`ToDoListView.xaml`: boja pozadine stavke, raspored, `AutomationId`-jevi) unit testovi ne pokrivaju; to rade UI testovi, a do tada je ručno (UI Automation) provereno: unos A3, B1, C2, D1, E3, F2 daje B, D, C, F, A, E sa crvenom, žutom i zelenom pozadinom, a lista ostaje ista posle prebacivanja ekrana.
 
-Pravi `TimerTicker` (pozadinska nit, interval od 1 s) unit testovi ne pokreću: proveravaju samo podrazumevani interval i odbijanje neispravnog intervala. Ponašanje sa pravim vremenom (napredak raste, cancelovan thread stoji, Total se ažurira) pokrivaju integracioni testovi sa skraćenim intervalom. Da se Cancel dugme zaista onemogući na ekranu posle klika, proveravaju UI testovi.
+Pravi `TimerTicker` (pozadinska nit, interval od 1 s) unit testovi ne pokreću: proveravaju samo podrazumevani interval i odbijanje neispravnog intervala. Ponašanje sa pravim vremenom (napredak raste, cancelovan thread stoji, Total se ažurira) pokrivaju integracioni testovi sa skraćenim intervalom (odeljak 4). Da se Cancel dugme zaista onemogući na ekranu posle klika, proveravaju UI testovi.
 
 Promena binding-a u `ToDoSubmitView.xaml` nema automatski test (XAML se ne testira unit testovima); pokriće je dati UI testovi, a ručno je provereno da uneti tekst ostaje posle prebacivanja ekrana. Ovaj odeljak se na kraju dopunjuje onim što svesno ostaje nepokriveno (npr. XAML izgled i `Bootstrapper`) i razlogom zašto.
 
@@ -100,7 +115,7 @@ Pretpostavke donete do sada, odnosno planirane za korake koji slede. Svaka će b
 - **Posle Submit-a** polje za ime se prazni, a **izabrani prioritet ostaje**, da bi se brže unelo više stavki istog prioriteta.
 - **Stavke istog prioriteta** ostaju u redosledu unosa (nova ide iza poslednje stavke istog prioriteta).
 - **Nepoznat prioritet** (van 1–3) bi se prikazao providnom pozadinom; model takvu stavku ne dozvoljava, pa je to samo zaštita u konverteru.
-- **Integracioni i UI testovi** koriste skraćeni interval tajmera, što zadatak eksplicitno dozvoljava, da testovi ne bi trajali desetinama sekundi.
+- **Integracioni i UI testovi** koriste skraćeni interval tajmera, što zadatak eksplicitno dozvoljava, da testovi ne bi trajali desetinama sekundi. Integracioni testovi koriste otkucaj od 20 ms i kratka trajanja (10 otkucaja kad se čeka kraj, 50 kad thread mora da radi dok se proverava), pa ceo thread traje 0,2–1 s. Trajanje daje fiksni izvor „slučajnih“ brojeva, u dozvoljenom opsegu 10–50.
 - **Legacy format glavnog projekta** se zadržava. Build ide preko `msbuild`, ne preko `dotnet build`.
 
 ## 7. Uočeni problemi u početnom kodu
