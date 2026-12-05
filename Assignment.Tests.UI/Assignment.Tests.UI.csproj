@@ -14,6 +14,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Bitmap za čitanje boje stavke sa snimka ekrana (FlaUI Capture). -->
+    <Reference Include="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Samo redosled build-a: aplikacija mora biti build-ovana pre UI testova; test ne referencira njen kod. -->
     <ProjectReference Include="..\Assignment\Assignment.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
