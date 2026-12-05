@@ -1,34 +1,32 @@
 ﻿using Assignment.Commands;
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Input;
-using System.Windows.Navigation;
 
 namespace Assignment.ViewModels
 {
     public class ToDoSubmitViewModel : ViewModelBase
     {
-        private string _itemName { get; set; }
-        private int _selectedPriority { get; set; }
+        private string _itemName;
+        private int _selectedPriority;
+
         public string ItemName
         {
             get => _itemName;
             set
             {
                 _itemName = value;
-                OnPropertyChanged("ItemName");
+                OnPropertyChanged(nameof(ItemName));
             }
         }
+
         public int SelectedPriority
         {
             get => _selectedPriority;
             set
             {
                 _selectedPriority = value;
-                OnPropertyChanged("SelectedPriority");
+                OnPropertyChanged(nameof(SelectedPriority));
             }
         }
 
@@ -36,7 +34,7 @@ namespace Assignment.ViewModels
 
         public ICommand SubmitCommand { get; private set; }
 
-        public ToDoSubmitViewModel() 
+        public ToDoSubmitViewModel()
         {
             Initialize();
         }
